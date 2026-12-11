@@ -7,6 +7,9 @@ or "cartel", and the tender ids. The data gives confirmed cartels and bid-riggin
 
 Owner: trideep. Research of the source: [docs/SOURCE.md](docs/SOURCE.md).
 
+- Code: this repo, `insightLegion/cci.gov.in-orders` (public). On trideep's box: `~/cci.gov.in-orders` (also `~/work/cci`).
+- Data: the private repo `insightLegion/cci-data`. Its workflow runs the code of this repo on GitHub's runners.
+
 ## Already in the lab (checked on 2026-12-11)
 
 | Where | What is there | Count |
@@ -34,7 +37,7 @@ read access before a second download of the PDFs is a problem.
   | `order_date`, `main_order_date` | list | Dates as YYYY-MM-DD. |
   | `files[]` | list and PDF | `title`, `url`, `size_kb` from the list. `bytes`, `sha256`, `last_modified`, `pages`, `text_chars` and `ocr_needed` from the PDF. `error` if pypdf cannot read the PDF. `stored` is the bucket key (pool mode only). `ocr_pages`, `ocr_chars`, `ocr_engine` after OCR; `ocr_error` if OCR failed. |
   | `in_re` | text | The subject after "In Re:" in suo motu and reference cases. It is empty in cases on information. |
-  | `parties[]` | text | `role` (`Informant`, `OP-1`, `OP-2`, ...) and `name`, as page 1 prints them. |
+  | `parties[]` | text | `role` (`Informant`, `OP-1`, `OP-2`, ...) and `name`, as page 1 prints them. A "Complainant" in a case from the MRTP Commission is an `Informant`. |
   | `provisions` | text | How often the order cites 3(1), 3(3)(a) to (d), 3(4), 4(1) and 4(2)(a) to (e). 3(3)(d) is bid rigging. |
   | `bid_rigging_mentions` | text | How often the text says "bid rigging", "collusive bid" or "cover bid". |
   | `cartel_mentions` | text | How often the text says "cartel". |
@@ -68,9 +71,9 @@ read access before a second download of the PDFs is a problem.
 The family is not on scrape.s1d.me yet. Until it is, the data goes to the private repo `insightLegion/cci-data`:
 
 - `antitrust-orders/<year>.jsonl` (one order on each line), `months-done.txt`, `text/` (the PDF text) and `ocr/` (the OCR text).
-- The `crawl` workflow of that repo runs each Monday and by hand. It takes the code from the branch `code` of the same repo.
+- The `crawl` workflow of that repo runs each Monday and by hand. It takes the code from the `main` branch of this repo.
   One job reads the orders and then does the OCR. Details: the README of `cci-data`.
-- To change the code there: `git push data main:code` from `~/work/cci` (remote `data` = `insightLegion/cci-data`).
+- To change the code that the workflow runs, push to `main` of this repo. The next run uses it.
 - Size: about 1 KB of record and 12 KB of gzipped text for each order. The limit of a GitHub repo is about 1 GB.
 - This repo (the code) has no data. The box keeps only a sparse clone of `cci-data` without the text (`~/work/cci-data`).
 
@@ -83,7 +86,7 @@ python3 -m venv ~/.venvs/cci
 ~/.venvs/cci/bin/pip install -r requirements.txt pytest "scrape-hub-client @ git+https://github.com/s1d-labs/runner@sdk-stable#subdirectory=sdk"
 ```
 
-Then, in `~/work/cci`:
+Then, in this folder:
 
 1. Run the parsing tests: `~/.venvs/cci/bin/python -m pytest tests -q`.
 2. Run the check: `myproxy run ~/.venvs/cci/bin/scrape-check --items 6`. Use 6 months: the newest months can have no orders yet.
@@ -129,8 +132,8 @@ The PDFs, the site's list of 1,246 orders and the script of this check are in th
 9. **No home addresses.** In a case on information, "In Re:" is followed by the informant's name and address. The subject
    stops before the first party name. The task clears `in_re` when it holds "Informant", "Opposite Party", a PIN code, "S/o"
    or "R/o" (lab rule 3). `parties` has names only. The test pages use made-up names and addresses for private persons.
-10. **The party names are best effort.** The layout of page 1 changed over the years. The tests use page 1 of 15 orders
-    (2012 to 2026). Some names come out cut (for example "The Secretary, Ministry of Electronics and Information"). A subject
+10. **The party names are best effort.** The layout of page 1 changed over the years. The tests use page 1 of 18 orders
+    (2009 to 2026, two of them from OCR text). Some 2010 orders print no role words: they get no parties. Some names come out cut (for example "The Secretary, Ministry of Electronics and Information"). A subject
     can stop at a blank line in the PDF (1 of the 38 pilot orders). A name match is an indicator only: link firms on CIN,
     GSTIN, PAN, LLPIN or DIN (lab rule 7).
 11. **The weekly refresh is in the `crawl` workflow of `cci-data`.** The `setup` workflow has no schedule: the pool starts
@@ -139,8 +142,7 @@ The PDFs, the site's list of 1,246 orders and the script of this check are in th
 ## What is not done
 
 - The family is not on scrape.s1d.me. The setup workflow and a pool pilot did not run.
-- The repo `s1d-labs/cci` does not exist. The code is in `~/work/cci` (local git). Nobody pushed it.
-- The `data` workflow did not run on GitHub. It is not known if cci.gov.in answers GitHub's runners.
+- The repo `s1d-labs/cci` does not exist. The code is in `insightLegion/cci.gov.in-orders`.
 - Only 5 of 204 months are read (38 of 1,246 orders). The pilot read 38 orders in 2 min 42 s. At that speed all orders take
   about 90 minutes, plus the time for the 23 files larger than 10 MB.
 - No penalty amounts. The penalty tables change layout from order to order.
@@ -152,20 +154,21 @@ The PDFs, the site's list of 1,246 orders and the script of this check are in th
 ## Put the family on the hub (steps for trideep)
 
 1. Add the family on scrape.s1d.me, Runners, Families, "Add a family": name `cci`. The hub makes `s1d-labs/cci` from the
-   template. It does not clone into `~/work/cci`, because that folder exists.
-2. Push this work (`f8558f0` is the template commit that this work starts from):
+   template. It does not clone into `~/work/cci`, because that path exists (a link to `~/cci.gov.in-orders`).
+2. Push this work (`f8558f0` is the template commit that this work starts from). The branch `hub` keeps `main` as it is:
 
    ```
-   cd ~/work/cci
-   git remote add origin https://github.com/s1d-labs/cci
-   git fetch origin
-   git rebase --onto origin/main f8558f0 main
-   git push -u origin main
+   cd ~/cci.gov.in-orders
+   git remote add family https://github.com/s1d-labs/cci
+   git fetch family
+   git branch hub main
+   git rebase --onto family/main f8558f0 hub
+   git push family hub:main
    ```
 
    If `scrape.json` has a conflict, keep this repo's file: `git checkout --theirs scrape.json`, `git add scrape.json`,
    `git rebase --continue`.
 3. Look at the `check` workflow. It also shows if GitHub's runners reach cci.gov.in.
-4. In `.github/workflows/crawl.yml` of `cci-data`, change the code checkout to `repository: s1d-labs/cci`, `ref: main`.
-   A checkout of a public repo needs no token.
+4. In `.github/workflows/crawl.yml` of `cci-data`, change the code repository to `s1d-labs/cci`. A checkout of a public
+   repo needs no token.
 5. For the pool (later): run Actions, `setup`, "Run workflow". Then look at the project on scrape.s1d.me.
