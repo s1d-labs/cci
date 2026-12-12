@@ -7,10 +7,12 @@ or "cartel", and the tender ids. The data gives confirmed cartels and bid-riggin
 
 Owner: trideep. Research of the source: [docs/SOURCE.md](docs/SOURCE.md).
 
-- Code: this repo, `insightLegion/cci.gov.in-orders` (public). On trideep's box: `~/cci.gov.in-orders` (also `~/work/cci`).
-- Data: the private repo `insightLegion/cci-data`. Its workflow runs the code of this repo on GitHub's runners.
-- PDFs: the private repo `insightLegion/cci-pdfs`, as release assets (one release for each year). Its workflow runs
-  `mirror_pdfs.py` of this repo.
+- Code: this repo, `s1d-labs/cci`. On trideep's box: `~/cci.gov.in-orders` (also `~/work/cci`).
+- New data (from 2026-11): the hub project `cci-antitrust-orders` (scrape.s1d.me). The PDFs go to the family bucket.
+- Data to 2026-12-11: `ws_trideep`, schema `cci` (tables `orders`, `order_text`, `pdfs`). The PDFs are in trideep's bucket
+  under `from-box/cci/pdfs/<year>/`.
+- The first copies are in trideep's repos `insightLegion/cci.gov.in-orders` (code), `insightLegion/cci-data` (data) and
+  `insightLegion/cci-pdfs` (PDFs). Their workflows are off since 2026-12-12. They get no more updates.
 
 ## Already in the lab (checked on 2026-12-11)
 
@@ -55,7 +57,7 @@ read access before a second download of the PDFs is a problem.
 
 | Project | Task | Target | Queue |
 |---|---|---|---|
-| `cci-antitrust-orders` | `crawl` (`crawl.py`) | www.cci.gov.in | 204 items: one for each month from 2010-01 to 2026-12, newest first |
+| `cci-antitrust-orders` | `crawl` (`crawl.py`) | www.cci.gov.in | One item for each month from `SEED_FROM` (2026-11), newest first. Each week the last two months get new keys (`2026-12@2026-W50`). |
 
 `crawl.py` has three modes, and `ocr.py` reads the scans:
 
@@ -68,21 +70,20 @@ read access before a second download of the PDFs is a problem.
 - `python ocr.py [--max-minutes N]`: GitHub mode only. It reads each scan with tesseract (`apt install tesseract-ocr
   poppler-utils`), writes the text to `$CCI_DATA/ocr/`, and reads the order's fields again from that text.
 
-## Data (GitHub mode, private repo)
+## Data
 
-The family is not on scrape.s1d.me yet. Until it is, the data goes to the private repo `insightLegion/cci-data`:
+- **Hub:** the pool task stores each order as a record of `cci-antitrust-orders` (`select data from records where project =
+  'cci-antitrust-orders'`), and the PDFs and their text in the family bucket.
+- **ws_trideep, schema `cci`:** the 1,246 orders from 2010-02-04 to 2026-09-10, read on 2026-12-11 in GitHub mode.
+  - `cci.orders`: one row for each order (`id`, `order_date`, `case_no`, `section`, `description`, `record` jsonb).
+  - `cci.order_text`: the text of each PDF (`source` = `pdf`, pypdf) and of each scan (`source` = `ocr`, tesseract).
+  - `cci.pdfs`: each PDF with its size, sha256 and `bucket_key` (in trideep's bucket).
+  - `python load_ws.py DATA_DIR [PDF_INDEX]` loads them again from a folder in the GitHub-mode layout.
+- **Bucket:** `from-box/cci/pdfs/<year of the order date>/<pdf name>` (1,392 PDFs, 1,454 MB).
+- Parties: `select o.id, o.case_no, p->>'role', p->>'name' from cci.orders o, jsonb_array_elements(o.record->'parties') p`.
 
-- `antitrust-orders/<year>.jsonl` (one order on each line), `months-done.txt`, `text/` (the PDF text) and `ocr/` (the OCR text).
-- The `crawl` workflow of that repo runs each Monday and by hand. It takes the code from the `main` branch of this repo.
-  One job reads the orders and then does the OCR. Details: the README of `cci-data`.
-- To change the code that the workflow runs, push to `main` of this repo. The next run uses it.
-- Size: about 1 KB of record and 12 KB of gzipped text for each order. The limit of a GitHub repo is about 1 GB.
-- This repo (the code) has no data. The box keeps only a sparse clone of `cci-data` without the text (`~/work/cci-data`).
-- The PDFs are in the private repo `insightLegion/cci-pdfs`, as release assets: `pdfs-2010` … `pdfs-2026` (year of the order
-  date). Release assets are not in git and do not count toward the repo size. `index.jsonl` gives, for each PDF, the release,
-  the order id, the size and the sha256. The asset name is the last part of `files[].url`.
-- `python mirror_pdfs.py [YYYY-MM ...]` (in the `mirror` workflow of `cci-pdfs`): it downloads the PDFs that no release has
-  yet, 3 s apart, and uploads them with `gh release upload`. It needs `gh` and `GITHUB_REPOSITORY`.
+GitHub mode (`crawl.py --github`, `ocr.py`, `mirror_pdfs.py`) wrote the first copy to the repos `insightLegion/cci-data` and
+`insightLegion/cci-pdfs`. Their workflows are off. The code stays here for OCR runs and a full reload.
 
 ## How to check it
 
@@ -138,7 +139,7 @@ The same check on the full data of `cci-data` (2026-12-11, after OCR and a refre
 6. **pypdf reads the PDFs on the runner** (decision 2026-11-11). A PDF with less than 200 characters for each page gets
    `ocr_needed`. `ocr.py` reads it with tesseract on the GitHub runner (trideep, 2026-12-11): English, 300 dpi, grey, one
    page on each CPU. The fields of the order come again from the OCR text.
-7. **GitHub mode in a private repo** (trideep, 2026-12-11): the hub cannot store records for a family that it does not know.
+7. **GitHub mode in a private repo first** (trideep, 2026-12-11; ended 2026-12-12): the hub cannot store records for a family that it does not know.
    The records and the text go to the private repo `insightLegion/cci-data`, not to this repo. The text is a copy of CCI
    material, and the records name private persons who gave information.
 8. **The PDFs are GitHub release assets, not files in git** (trideep, 2026-12-11: "pdfs kept in github new repo if possible
@@ -154,38 +155,17 @@ The same check on the full data of `cci-data` (2026-12-11, after OCR and a refre
     (2009 to 2026, two of them from OCR text). Some 2010 orders print no role words: they get no parties. Some names come out cut (for example "The Secretary, Ministry of Electronics and Information"). A subject
     can stop at a blank line in the PDF (1 of the 38 pilot orders). A name match is an indicator only: link firms on CIN,
     GSTIN, PAN, LLPIN or DIN (lab rule 7).
-11. **The weekly refresh is in the `crawl` workflow of `cci-data`.** The `setup` workflow has no schedule: the pool starts
-    only when trideep runs it.
+11. **The pool reads only new months** (trideep, 2026-12-12: "move to my local s1d databases and repo"). The months to
+    2026-12-11 are in `ws_trideep` and the bucket, so the pool does not collect them again (lab rule 1). The `setup`
+    workflow runs each Monday: it adds keys for the last two months of that week, and the pool reads them again.
+12. **History of this repo.** The 20 commits of `insightLegion/cci.gov.in-orders` are 6 commits here, each with the date of
+    the last commit in its group.
 
 ## What is not done
 
-- The family is not on scrape.s1d.me. The setup workflow and a pool pilot did not run.
-- The repo `s1d-labs/cci` does not exist. The code is in `insightLegion/cci.gov.in-orders`.
-- The pool did not read the orders. The `crawl` workflow of `cci-data` read all 204 months (1,246 orders) on 2026-12-11, and
-  OCR read the 215 scans. The `mirror` workflow of `cci-pdfs` copies the PDFs.
+- The pool has not read the orders yet (first run: `setup` workflow, 2 months).
+- Pool mode has no OCR: scans go to the bucket under `ocr-needed/`. `ocr.py` works in GitHub mode only.
+- The hub records start at 2026-11. The older orders are only in `ws_trideep`.
 - No penalty amounts. The penalty tables change layout from order to order.
 - No combination orders, press releases or Hindi orders.
 - No links of the firms to MCA records (CIN, DIN).
-- No weekly round for the pool (as `ROUND` in ppp-india).
-
-## Put the family on the hub (steps for trideep)
-
-1. Add the family on scrape.s1d.me, Runners, Families, "Add a family": name `cci`. The hub makes `s1d-labs/cci` from the
-   template. It does not clone into `~/work/cci`, because that path exists (a link to `~/cci.gov.in-orders`).
-2. Push this work (`f8558f0` is the template commit that this work starts from). The branch `hub` keeps `main` as it is:
-
-   ```
-   cd ~/cci.gov.in-orders
-   git remote add family https://github.com/s1d-labs/cci
-   git fetch family
-   git branch hub main
-   git rebase --onto family/main f8558f0 hub
-   git push family hub:main
-   ```
-
-   If `scrape.json` has a conflict, keep this repo's file: `git checkout --theirs scrape.json`, `git add scrape.json`,
-   `git rebase --continue`.
-3. Look at the `check` workflow. It also shows if GitHub's runners reach cci.gov.in.
-4. In `.github/workflows/crawl.yml` of `cci-data`, change the code repository to `s1d-labs/cci`. A checkout of a public
-   repo needs no token.
-5. For the pool (later): run Actions, `setup`, "Run workflow". Then look at the project on scrape.s1d.me.

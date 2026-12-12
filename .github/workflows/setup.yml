@@ -4,6 +4,8 @@ name: setup
 # family.py. The hub trusts this repo (s1d-labs/<family>) through the GitHub OIDC token; no secrets are needed.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"   # each Monday: queue keys for the last two months of this week
 
 permissions:
   id-token: write
