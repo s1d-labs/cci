@@ -57,7 +57,7 @@ read access before a second download of the PDFs is a problem.
 
 | Project | Task | Target | Queue |
 |---|---|---|---|
-| `cci-antitrust-orders` | `crawl` (`crawl.py`) | www.cci.gov.in | One item for each month from `SEED_FROM` (2026-11), newest first. Each week the last two months get new keys (`2026-12@2026-W50`). |
+| `cci-antitrust-orders` | `crawl` (`crawl.py`) | www.cci.gov.in | One item for each month from `SEED_FROM` (2026-10), newest first. Each week the last three months get new keys (`2026-12@2026-W50`). |
 
 `crawl.py` has three modes, and `ocr.py` reads the scans:
 
@@ -157,7 +157,10 @@ The same check on the full data of `cci-data` (2026-12-11, after OCR and a refre
     GSTIN, PAN, LLPIN or DIN (lab rule 7).
 11. **The pool reads only new months** (trideep, 2026-12-12: "move to my local s1d databases and repo"). The months to
     2026-12-11 are in `ws_trideep` and the bucket, so the pool does not collect them again (lab rule 1). The `setup`
-    workflow runs each Monday: it adds keys for the last two months of that week, and the pool reads them again.
+    workflow runs each Monday: it adds keys for the last three months of that week, and the pool lists them again.
+13. **A month that is read again costs one list call** (trideep, 2026-12-12). The task downloads only the orders that are not
+    stored. The site gives order ids in upload order, so the orders with an id of `KNOWN_UPTO` (1,293) or lower are in
+    `ws_trideep`. The task also asks the hub which ids it stores (`hub.known`). The `check` workflow sets `KNOWN_UPTO` to 0.
 12. **History of this repo.** The 20 commits of `insightLegion/cci.gov.in-orders` are 6 commits here, each with the date of
     the last commit in its group.
 

@@ -237,3 +237,9 @@ def test_mirror_plans_only_new_pdfs_by_year():
 def test_two_columns_role_and_date_on_one_line():          # page 1 of order 290 (2012), as pypdf reads it
     t = "{Case No. 16/20101\nInformant: \t Date of Order: 3rd  July, 2012\nPrints India \t Through Mr A N Haksar,\nMr Ramji Srinivsan,\nOpposite Parties:\n1. Indian Association for the\n"
     assert crawl.parties(t)[0] == {"role": "Informant", "name": "Prints India"}
+
+
+def test_a_month_read_again_skips_stored_orders():
+    rows = [{"id": 1290}, {"id": 1294}, {"id": 1295}]
+    assert crawl.new_rows(rows, 1293, {"1295"}) == [{"id": 1294}]
+    assert crawl.stored_ids(object(), ["1"]) == set()                  # LocalHub has no known()

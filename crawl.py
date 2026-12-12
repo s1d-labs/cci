@@ -255,6 +255,18 @@ def read_order(hub, s, rec, store=None):
     return True
 
 
+def new_rows(rows, known_upto, known):
+    """The list rows of orders not stored yet: id above known_upto (the site gives ids in upload order) and not in known. Pure."""
+    return [r for r in rows if int(r["id"]) > known_upto and str(r["id"]) not in known]
+
+
+def stored_ids(hub, ids):
+    """Ids the hub already stores. None for LocalHub and for scrape-check's stand-in hub, which has no known-records route."""
+    if not ids or not hasattr(hub, "known") or "127.0.0.1" in os.environ.get("SCRAPE_HUB_URL", ""):
+        return set()
+    return set(hub.known(ids))
+
+
 def run(hub, store=None):
     """Claim months, read their orders, store one record per order, until the queue is empty or the time is up."""
     s = requests.Session()
@@ -273,6 +285,9 @@ def run(hub, store=None):
                 hub.complete([key], "failed", error="orders list did not load")
                 time.sleep(60)                          # the list call shares a limit of 60 a minute with every visitor
                 continue
+            # a month is read again each week: download only the orders that are not stored (ws_trideep or the hub)
+            rows = new_rows(rows, items[0]["payload"].get("known_upto", 0), set())
+            rows = new_rows(rows, 0, stored_ids(hub, [str(r["id"]) for r in rows]))
             n = 0
             for row in rows:
                 rid, rec = parse_row(row)

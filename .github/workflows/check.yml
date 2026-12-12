@@ -29,7 +29,8 @@ jobs:
       - name: scrape-check (local stand-in hub, 6 real months; the newest months can have no orders yet)
         run: scrape-check --items 6
         env:
-          CCI_SEED_FROM: "2026-01"   # the pool starts at 2026-11, and those months can have no orders yet
+          CCI_SEED_FROM: "2026-01"   # the pool starts at 2026-10, and those months can have no orders yet
+          CCI_KNOWN_UPTO: "0"        # the check reads orders that ws_trideep already has
       - uses: actions/upload-artifact@v6
         if: ${{ always() }}
         with:
