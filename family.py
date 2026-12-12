@@ -6,6 +6,7 @@ schema cci, loaded from the GitHub-mode run of 2026-12-11), so the pool reads on
 The setup workflow runs each week: the last two months get a new key each ISO week, so the pool reads them again (new orders).
 """
 import json
+import os
 from datetime import date
 from pathlib import Path
 
@@ -13,7 +14,7 @@ FAMILY = json.loads((Path(__file__).parent / "scrape.json").read_text())["family
 SITE = "https://www.cci.gov.in"
 _today = date.today()
 MONTHS = [f"{y}-{m:02d}" for y in range(2010, _today.year + 1) for m in range(1, 13) if (y, m) <= (_today.year, _today.month)]
-SEED_FROM = "2026-11"
+SEED_FROM = os.environ.get("CCI_SEED_FROM", "2026-11")   # the check workflow sets an earlier month
 _week = _today.strftime("%G-W%V")
 
 PROJECTS = [
