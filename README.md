@@ -166,7 +166,8 @@ The same check on the full data of `cci-data` (2026-12-11, after OCR and a refre
 
 ## What is not done
 
-- The pool has not read the orders yet (first run: `setup` workflow, 2 months).
+- The pool ran once (2026-12-13): 3 months (2026-10 to 2026-12), 2 runs, 5 requests, 0 errors. The months had no orders
+  yet (the newest order on the site is of 2026-09-10), so the hub has no records of this project yet.
 - Pool mode has no OCR: scans go to the bucket under `ocr-needed/`. `ocr.py` works in GitHub mode only.
 - The hub records start at 2026-11. The older orders are only in `ws_trideep`.
 - No penalty amounts. The penalty tables change layout from order to order.
